@@ -1,309 +1,393 @@
-
-
-    <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Viator Prédiction — Coalition Mondiale 2125</title>
     <style>
         :root {
-            --bg-dark: #0b0000;
-            --panel: rgba(12, 0, 0, 0.85);
+            --bg-dark: #030004;
+            --panel: rgba(12, 0, 0, 0.78);
             --accent: #ff2e2e;
             --gold: #ffd700;
             --text: #ffecec;
             --muted: #c9a;
         }
         * { box-sizing: border-box; }
-        html, body {
-            height: 100%; margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; 
-            background: url('https://i.postimg.cc/43P76dYm/dark-cyberpunk-background-inspired-by-th-f-HNRau-Jq-Qh-RW5-Dlftpb-Dg-Sjf-Ji7-VBR-ij-G2-Vdw-Ox-ZSQ.jpg') no-repeat center center fixed; 
-            background-size: cover; color: var(--text); overflow: hidden;
-        }
+        html, body { height: 100%; margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; background: #000; color: var(--text); -webkit-font-smoothing: antialiased; overflow: hidden; }
+        body { background: url("https://i.postimg.cc/43P76dYm/dark-cyberpunk-background-inspired-by-th-f-HNRau-Jq-Qh-RW5-Dlftpb-Dg-Sjf-Ji7-VBR-ij-G2-Vdw-Ox-ZSQ.jpg") center/cover fixed no-repeat; }
 
-        .stage {
-            position: fixed; inset: 0; z-index: 0; overflow: hidden;
-        }
-        .overlay-veil {
-            position: absolute; inset: 0; pointer-events: none; z-index: 2; 
-            background-image: radial-gradient(ellipse at 12% 18%, rgba(255, 0, 0, 0.06), transparent 8%), radial-gradient(ellipse at 88% 82%, rgba(255, 255, 255, 0.02), transparent 12%);
-        }
-        .scanlines {
-            position: absolute; inset: 0; background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px); 
-            background-size: 100% 6px; opacity: 0.07; z-index: 3; pointer-events: none;
-        }
-        canvas {
-            position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; filter: blur(6px) contrast(1.06);
-        }
+        .stage { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .overlay-veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.7)); }
+        .scanlines { position: absolute; inset: 0; background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px); background-size: 100% 6px; opacity: 0.06; }
+        canvas { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; filter: blur(6px) contrast(1.06); }
 
-        .ui {
-            position: relative; z-index: 10; display: flex; flex-direction: column; min-height: 100vh; align-items: center; padding: 20px;
-        }
-        .header {
-            width: 100%; max-width: 980px; text-align: center; margin: 8px auto; padding: 10px; border-radius: 12px; 
-            background: linear-gradient(180deg, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.6)); border: 1px solid rgba(255, 0, 0, 0.06);
-        }
-        .header h1 {
-            margin: 2px; color: var(--gold); font-size: 22px; text-shadow: 0 0 12px var(--gold);
-        }
-        .header p {
-            margin: 0; color: var(--muted); font-size: 12px;
-        }
+        .ui { position: relative; z-index: 10; display: flex; flex-direction: column; min-height: 100vh; align-items: center; padding: 18px; }
+        .header { width: 100%; max-width: 1000px; margin: 8px auto; padding: 12px; border-radius: 12px; background: linear-gradient(180deg, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.6)); border: 1px solid rgba(255, 0, 0, 0.06); display: flex; align-items: center; justify-content: space-between; }
+        .brand { color: var(--gold); font-weight: 900; }
+        .header .sub { color: var(--muted); font-size: 12px; }
 
-        section {
-            position: relative; display: none; padding: 18px; background: var(--panel); border-radius: 14px; margin: 18px auto; 
-            max-width: 620px; box-shadow: 0 12px 40px rgba(255, 0, 0, 0.3); border: 1px solid rgba(255, 0, 0, 0.06);
-        }
+        section { position: relative; display: none; padding: 16px; background: var(--panel); border-radius: 12px; margin: 16px auto; max-width: 820px; border: 1px solid rgba(255, 0, 0, 0.06); box-shadow: 0 12px 40px rgba(255, 0, 0, 0.08); }
         section.active { display: block; }
-        h2 { color: var(--gold); margin: 4px 0 12px; font-size: 22px; text-shadow: 0 0 6px var(--gold); }
-        .small { font-size: 13px; color: var(--muted); line-height: 1.4; margin-top: 8px; }
-        .message { color: #ffdede; font-weight: 700; margin-top: 10px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
-
-        input[type="text"], input[type="password"], input[type="file"] {
-            display: block; width: 88%; max-width: 480px; margin: 8px auto; padding: 12px; border-radius: 10px; 
-            border: 1px solid rgba(255, 255, 255, 0.06); background: rgba(0, 0, 0, 0.45); color: var(--text);
+        h2 { color: var(--gold); margin: 0 0 12px; font-size: 20px; text-shadow: 0 0 6px var(--gold); }
+        .small { font-size: 13px; color: var(--muted); line-height: 1.4; }
+        .message { color: #ffdede; font-weight: 700; margin-top: 10px; }
+        input[type="text"], input[type="password"], input[type="number"], input[type="file"], select {
+            display: block; width: 92%; max-width: 560px; margin: 8px auto; padding: 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.06); background: rgba(0, 0, 0, 0.45); color: var(--text);
         }
-        label.checkbox { display: block; width: 88%; max-width: 480px; margin: 6px auto; text-align: left; color: var(--text); }
-        button {
-            display: block; width: 86%; max-width: 460px; margin: 10px auto; padding: 12px; border-radius: 10px; 
-            border: none; cursor: pointer; font-weight: 800; color: #111; 
-            background: linear-gradient(180deg, var(--gold), #e6b800); transition: transform .12s ease, box-shadow .12s ease; 
-            box-shadow: 0 8px 26px rgba(255, 215, 0, 0.25); text-shadow: 0 0 6px #fff;
-        }
+        label.checkbox { display: block; width: 92%; max-width: 560px; margin: 6px auto; color: var(--text); text-align: left; }
+        button { display: block; padding: 12px 18px; border-radius: 10px; border: none; cursor: pointer; font-weight: 800; color: #111; background: linear-gradient(180deg, var(--gold), #e6b800); transition: all .12s; box-shadow: 0 8px 26px rgba(255, 215, 0, 0.15); margin: 10px auto; max-width: 420px; }
         button:hover { transform: translateY(-3px); }
-        .btn-danger { background: linear-gradient(180deg, var(--accent), #a30000); color: #fff; box-shadow: 0 8px 30px rgba(163, 0, 0, 0.35); }
+        .btn-danger { background: linear-gradient(180deg, var(--accent), #a30000); color: #fff; }
+        .profile-pic { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); display: block; margin: 8px auto; }
+        .link-button { display: block; padding: 12px; border-radius: 10px; background: #222; border: 1px solid rgba(255, 255, 255, 0.04); color: var(--text); max-width: 420px; margin: 10px auto; cursor: pointer; }
+        .link-button:hover { transform: translateY(-3px); }
+        .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+        .note { font-size: 12px; color: var(--muted); text-align: center; margin-top: 8px; }
+        .date-display { color: var(--gold); font-size: 14px; margin-top: 10px; }
 
-        .profile-pic { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; margin: 6px auto; border: 2px solid var(--gold); }
-        .access-message {
-            color: var(--gold);
-            font-size: 14px;
-            text-align: center;
-            animation: glow 1.5s infinite alternate;
-            display: none;
-        }
-        @keyframes glow {
-            0% { text-shadow: 0 0 10px var(--gold), 0 0 20px var(--gold); }
-            100% { text-shadow: 0 0 20px var(--gold), 0 0 30px var(--gold); }
-        }
-
-        footer { text-align: center; color: var(--muted); font-size: 12px; margin: 18px auto; max-width: 900px; }
-        @media(max-width: 520px) { section { padding: 14px; border-radius: 10px; } button { width: 92%; } }
-
-        .pay-button {
-            display: none;
-            margin: 10px auto;
-            padding: 12px;
-            border-radius: 10px;
-            background-color: var(--gold);
-            color: #111;
-            font-weight: bold;
-            cursor: pointer;
-            text-align: center;
-            transition: transform 0.2s;
-        }
-        .pay-button:hover {
-            transform: scale(1.05);
+        @media(max-width: 640px) {
+            section { margin: 10px; padding: 12px; }
+            input, button { width: 94%; }
         }
     </style>
 </head>
 <body>
-
 <div class="stage">
     <div class="overlay-veil"></div>
     <canvas id="fogCanvas"></canvas>
-    <canvas id="animationCanvas"></canvas>
+    <canvas id="animCanvas"></canvas>
     <div class="scanlines"></div>
 </div>
 
 <div class="ui">
     <div class="header">
-        <h1>Viator Prédiction — Coalition Mondiale 2125</h1>
-        <p>Interface immersive • Prédictions Aviator • Sécurité & confidentialité</p>
+        <div>
+            <div class="brand">Viator Prédiction — Coalition Mondiale 2125</div>
+            <div class="sub">Interface immersive • Prédictions Aviator • Sécurité & confidentialité</div>
+        </div>
+        <div style="text-align:right">
+            <div id="headerUser" style="font-size:13px;color:var(--muted)">Invité</div>
+        </div>
     </div>
 
-    <!-- Bienvenue -->
+    <!-- DATE DISPLAY -->
+    <div class="date-display" id="currentDate"></div>
+
+    <!-- START -->
     <section id="start" class="active">
         <h2>Bienvenue — Viator Prédiction</h2>
-        <p class="small">Conçu par une coalition mondiale. Interface immersive, résultats assistés — utilisez responsablement.</p>
-        <button id="btnBegin">Commencer</button>
-    </section>
-
-    <!-- Choix -->
-    <section id="choice">
-        <h2>Se connecter / S'inscrire</h2>
-        <div style="display:flex;gap:10px;flex-direction:column;align-items:center">
-            <button onclick="showSection('login')">Se connecter</button>
-            <button onclick="showSection('signup')">S'inscrire</button>
+        <p class="small">Conçu pour fournir des prédictions et une expérience immersive. Créez un compte pour accéder aux fonctionnalités.</p>
+        <div class="row">
+            <button id="btnBegin">Commencer</button>
         </div>
     </section>
 
-    <!-- Inscription -->
-    <section id="signup">
-        <h2>Inscription</h2>
-        <input id="signupUser" type="text" placeholder="Pseudo" />
-        <input id="signupPass" type="password" placeholder="Mot de passe" />
-        <label class="checkbox">Importer image profil <input id="signupPic" type="file" accept="image/*"></label>
-        <button id="signupBtn">S'inscrire</button>
-        <button onclick="showSection('choice')">Retour</button>
-        <div class="message" id="signupMessage"></div>
+    <!-- CHOICE -->
+    <section id="choice">
+        <h2>Se connecter / S'inscrire</h2>
+        <div class="row">
+            <button onclick="showSection('login')">Se connecter</button>
+            <button onclick="showSection('signup')">S'inscrire</button>
+            <button onclick="showSection('start')">Retour</button>
+        </div>
     </section>
 
-    <!-- Connexion -->
+    <!-- SIGNUP -->
+    <section id="signup">
+        <h2>Inscription</h2>
+        <input id="signupUser" type="text" placeholder="Pseudo (ex: johndoe)" />
+        <input id="signupPass" type="password" placeholder="Mot de passe" />
+        <label class="checkbox">Code promo 1xBet (optionnel) : <input id="promoCode" type="text" placeholder="Ex: BONUS9K" /></label>
+        <label class="checkbox">Image de profil (optionnel) : <input id="signupPic" type="file" accept="image/*" /></label>
+        <div class="row">
+            <button id="signupBtn">S'inscrire</button>
+            <button onclick="showSection('choice')">Retour</button>
+        </div>
+        <div id="signupMessage" class="message"></div>
+    </section>
+
+    <!-- LOGIN -->
     <section id="login">
         <h2>Connexion</h2>
         <input id="loginUser" type="text" placeholder="Pseudo" />
         <input id="loginPass" type="password" placeholder="Mot de passe" />
         <label class="checkbox"><input id="terms" type="checkbox" /> J'accepte les conditions</label>
-        <button id="loginBtn">Se connecter</button>
-        <button onclick="showSection('choice')">Retour</button>
-        <div class="message" id="loginMessage"></div>
+        <div class="row">
+            <button id="loginBtn">Se connecter</button>
+            <button onclick="showSection('choice')">Retour</button>
+        </div>
+        <div id="loginMessage" class="message"></div>
     </section>
 
-    <!-- Tableau de bord -->
+    <!-- DASHBOARD -->
     <section id="main">
         <h2>Tableau de bord</h2>
-        <img id="profileImage" src="" alt="Profil" class="profile-pic">
-        <p class="small">Bienvenue, <strong id="currentUserName"></strong></p>
-        <div class="access-message" id="accessMessage">Accès autorisé au membre abonné.</div>
-        <button id="predBtn">Accéder à la Prédiction</button>
-        <div class="message" id="predictionMessage"></div>
-        <div id="premiumContent" style="display:none;margin-top:14px">
-            <h3 style="color:#ffdede">Contenu Abonné</h3>
-            <p class="small">Mode Prédiction Live & Jeu Avancé — accès réservé aux abonnés vérifiés.</p>
+        <img id="profileImage" class="profile-pic" src="https://via.placeholder.com/96" alt="profil" />
+        <p class="small">Bienvenue, <strong id="currentUserName">Invité</strong></p>
+
+        <div class="row">
+            <button id="predBtn">Accéder à la Prédiction</button>
+            <button onclick="showSection('subscribe')">S'abonner gratuitement</button>
+            <button id="logoutBtn">Se déconnecter</button>
         </div>
-        <button onclick="showSection('subscribe')" style="margin-top:10px;">S'abonner</button>
-        <button id="logoutBtn" style="margin-top:10px;">Se déconnecter</button>
+
+        <div id="predictionMessage" class="message"></div>
+
+        <div id="premiumContent" style="display:none;margin-top:14px">
+            <h3 style="color:#ffdede">Contenu Abonné — Prédiction Live</h3>
+            <p class="small">Contenu exclusif disponible pour les comptes premium.</p>
+        </div>
     </section>
 
-    <!-- Abonnement -->
+    <!-- SUBSCRIBE -->
     <section id="subscribe">
-        <h2>Abonnement — Procédure</h2>
-        <p class="small">Paiement Wave : <strong>+2250501125263</strong></p>
-        <ul class="small" style="text-align:left;max-width:480px;margin:6px auto;">
-            <li>1 000 F — accès 10 minutes</li>
-            <li>5 000 F — accès 1 jour</li>
-        </ul>
-        <label class="file-label" style="display:block;cursor:pointer">
-            <input id="proofFiles" type="file" accept="image/*" multiple style="display:none"/>
-            <div style="padding:12px;border-radius:8px;border:1px dashed rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);max-width:480px;margin:6px auto;text-align:center;color:var(--text)">
-                Cliquez pour sélectionner vos captures (jpg, png)
-            </div>
-        </label>
-        <div id="selectedFilesList" class="small" style="max-width:480px;margin:6px auto;text-align:left"></div>
-        <button id="sendProofBtn" class="btn-danger">Envoyer ma preuve</button>
-        <div class="small" style="margin-top:10px">Après vérification manuelle, votre abonnement sera activé.</div>
+        <h2>Activation Premium — Gratuit via 1xBet</h2>
+        <p class="small">
+            Pour activer le Premium :<br>
+            1) Téléchargez 1xBet via le lien officiel ci-dessous (obligatoire).<br>
+            2) Créez votre compte avec le code promo <strong style="color:var(--gold)">BONUS9K</strong>.<br>
+            3) Entrez votre identifiant 1xBet ici pour vérification.
+        </p>
 
-        <!-- ✅ Bouton Paiement Wave -->
-        <button id="payBtn" class="pay-button" style="display:none;" 
-            onclick="window.location.href='https://play.google.com/store/apps/details?id=com.wave.personal'">
-            Payer l'abonnement avec Wave
-        </button>
+        <div style="text-align:center;margin-top:10px;">
+            <button id="downloadXbet" class="link-button">Télécharger / Ouvrir 1xBet</button>
+            <div class="note">Lien : <small>https://1xlite-93399.world/mobile?bf=bbef75da289c4_7201261733</small></div>
+        </div>
 
-        <button onclick="showSection('main')">Retour</button>
+        <hr style="opacity:0.06;margin:14px 0">
+
+        <input id="xbetId" type="text" placeholder="Votre identifiant 1xBet (username ou ID)" />
+
+        <div class="row">
+            <button id="sendXbetIdBtn" class="btn-danger">Envoyer mon identifiant</button>
+            <button onclick="showSection('main')">Retour</button>
+        </div>
+
+        <div id="subscribeMessage" class="message"></div>
+        <div id="downloadStatus" class="small" style="margin-top:8px;color:var(--muted)"></div>
     </section>
 
     <footer style="margin-top:18px">
-        <div style="color:var(--muted)">© 2125 Coalition Mondiale des Développeurs — Technologie conçue pour durer 100 ans • Sécurité & Confidentialité certifiées</div>
+        <div style="color:var(--muted);font-size:12px">© 2125 Coalition Mondiale des Développeurs — Technologie conçue pour durer 100 ans • Sécurité & Confidentialité</div>
     </footer>
 </div>
 
-<script>
-    let users = {};
-    let currentUser = null;
+<!-- Audio notification -->
+<audio id="notificationSound" src="notification.mp3" preload="auto"></audio>
 
-    function showSection(id) {
-        document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
-        document.getElementById(id).classList.add('active');
+<script>
+// STORAGE
+const LS_KEY = 'viator_users_v2';
+let users = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+let currentUser = localStorage.getItem('viator_current_user') || null;
+function saveUsers() { localStorage.setItem(LS_KEY, JSON.stringify(users)); }
+function setCurrent(user) { currentUser = user; if (user) localStorage.setItem('viator_current_user', user); else localStorage.removeItem('viator_current_user'); refreshUI(); }
+
+// NAV
+function showSection(id) {
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    ['signupMessage', 'loginMessage', 'predictionMessage', 'subscribeMessage'].forEach(x => { const el = document.getElementById(x); if (el) el.textContent = ''; });
+}
+
+// UI
+function refreshUI() {
+    document.getElementById('headerUser').textContent = currentUser || 'Invité';
+    document.getElementById('currentUserName').textContent = currentUser || 'Invité';
+    const img = document.getElementById('profileImage');
+    if (currentUser && users[currentUser] && users[currentUser].profile) img.src = users[currentUser].profile; else img.src = 'https://via.placeholder.com/96';
+    const p = document.getElementById('premiumContent');
+    if (currentUser && users[currentUser] && users[currentUser].premium) p.style.display = 'block'; else p.style.display = 'none';
+}
+
+// Afficher la date actuelle
+function displayCurrentDate() {
+    const now = new Date();
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    document.getElementById('currentDate').textContent = now.toLocaleDateString('fr-FR', options);
+}
+
+// BUTTONS
+document.getElementById('btnBegin').addEventListener('click', () => showSection('choice'));
+
+// SIGNUP
+document.getElementById('signupBtn').addEventListener('click', () => {
+    const user = document.getElementById('signupUser').value.trim();
+    const pass = document.getElementById('signupPass').value.trim();
+    const promo = document.getElementById('promoCode').value.trim();
+    const picFile = document.getElementById('signupPic').files[0];
+    const msg = document.getElementById('signupMessage'); msg.textContent = '';
+    if (!user || !pass) { msg.textContent = 'Pseudo et mot de passe requis.'; return; }
+    if (users[user]) { msg.textContent = 'Pseudo déjà utilisé.'; return; }
+    function finishCreate(profileData) {
+        users[user] = { password: pass, profile: profileData || '', premium: false, usedPromo: (promo && promo.toUpperCase() === 'BONUS9K'), clickedDownload: false, xbetId: '', deposit: 0 };
+        saveUsers();
+        msg.textContent = 'Inscription réussie. Vous pouvez maintenant vous connecter.';
+        document.getElementById('loginUser').value = user;
+        document.getElementById('loginPass').value = pass;
+        showSection('login');
+    }
+    if (picFile) { const reader = new FileReader(); reader.onload = () => finishCreate(reader.result); reader.readAsDataURL(picFile); } else finishCreate('');
+});
+
+// LOGIN
+document.getElementById('loginBtn').addEventListener('click', () => {
+    const user = document.getElementById('loginUser').value.trim();
+    const pass = document.getElementById('loginPass').value.trim();
+    const terms = document.getElementById('terms').checked;
+    const msg = document.getElementById('loginMessage'); msg.textContent = '';
+    if (!user || !pass) { msg.textContent = 'Pseudo et mot de passe requis.'; return; }
+    if (!terms) { msg.textContent = 'Vous devez accepter les conditions.'; return; }
+    if (users[user] && users[user].password === pass) { setCurrent(user); refreshUI(); showSection('main'); } else msg.textContent = 'Pseudo ou mot de passe incorrect.';
+});
+
+// LOGOUT
+document.getElementById('logoutBtn').addEventListener('click', () => { setCurrent(null); showSection('choice'); });
+
+// PREDICTION
+document.getElementById('predBtn').addEventListener('click', () => {
+    const msg = document.getElementById('predictionMessage'); msg.textContent = '';
+    if (!currentUser) { msg.textContent = 'Connectez-vous pour accéder à la prédiction.'; return; }
+    msg.textContent = 'Vous n\'êtes pas éligible. Veuillez remplir les conditions d\'abonnement ou patienter si vous avez déjà rempli ces conditions.'; // Message d'inéligibilité
+});
+
+// DOWNLOAD
+const DOWNLOAD_LINK = 'https://1xlite-93399.world/mobile?bf=bbef75da289c4_7201261733';
+document.getElementById('downloadXbet').addEventListener('click', () => {
+    if (currentUser && users[currentUser]) { users[currentUser].clickedDownload = true; saveUsers(); document.getElementById('downloadStatus').textContent = 'Vous avez cliqué sur le lien de téléchargement 1xBet.'; }
+    window.open(DOWNLOAD_LINK, '_blank');
+});
+
+// SUBSCRIBE
+document.getElementById('sendXbetIdBtn').addEventListener('click', () => {
+    const id = document.getElementById('xbetId').value.trim();
+    const msg = document.getElementById('subscribeMessage'); msg.textContent = '';
+    if (!currentUser) { msg.style.color = 'red'; msg.textContent = 'Vous devez être connecté.'; return; }
+    if (!id) { msg.style.color = 'red'; msg.textContent = 'Entrez votre identifiant 1xBet.'; return; }
+    users[currentUser].xbetId = id; saveUsers();
+    if (!users[currentUser].clickedDownload) { msg.style.color = 'orange'; msg.textContent = 'Veuillez télécharger 1xBet via le lien avant.'; return; }
+    
+    // Joue le son de notification
+    document.getElementById('notificationSound').play();
+    
+    msg.style.color = 'var(--muted)'; 
+    msg.textContent = 'Félicitations, votre identifiant a été envoyé. Nous traiterons ou vérifierons l\'authenticité de votre compte afin de vous rendre éligible.';
+
+});
+
+// Visual effects: fog & planes
+const fog = document.getElementById('fogCanvas'), fctx = fog.getContext('2d');
+function resizeFog() { fog.width = window.innerWidth; fog.height = window.innerHeight; }
+window.addEventListener('resize', resizeFog); resizeFog();
+function drawFog() {
+    fctx.clearRect(0, 0, fog.width, fog.height);
+    const g = fctx.createRadialGradient(fog.width * 0.6, fog.height * 0.4, 0, fog.width * 0.6, fog.height * 0.4, Math.max(fog.width, fog.height) / 1.1);
+    g.addColorStop(0, 'rgba(255, 0, 0, 0.03)');
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    fctx.fillStyle = g;
+    fctx.fillRect(0, 0, fog.width, fog.height);
+    requestAnimationFrame(drawFog);
+}
+drawFog();
+
+const anim = document.getElementById('animCanvas'), actx = anim.getContext('2d');
+function resizeAnim() { anim.width = window.innerWidth; anim.height = window.innerHeight; }
+window.addEventListener('resize', resizeAnim); resizeAnim();
+
+let planes = [];
+let particles = [];
+
+function spawnPlane() {
+    planes.push({
+        x: -40,
+        y: Math.random() * anim.height * 0.6 + 30,
+        vx: 2 + Math.random() * 3,
+        rot: 0.02 * (Math.random() - 0.5),
+        size: 14 + Math.random() * 12,
+        crash: false
+    });
+}
+setInterval(spawnPlane, 1600);
+
+function drawPlanes() {
+    actx.clearRect(0, 0, anim.width, anim.height);
+  
+    // Dessin des avions
+    for (let i = planes.length - 1; i >= 0; i--) {
+        const p = planes[i];
+        actx.save();
+        actx.translate(p.x, p.y);
+        actx.rotate(p.rot);
+        actx.fillStyle = p.crash ? 'rgba(255,120,80,0.95)' : 'rgba(255,40,40,0.95)';
+        actx.fillRect(-p.size / 2, -p.size / 6, p.size, p.size / 3);
+        actx.restore();
+
+        p.x += p.vx;
+        p.rot += 0.001;
+
+        if (!p.crash && p.x > anim.width - (80 + Math.random() * 120)) {
+            p.crash = true;
+            // Effet de particules lors du crash
+            for (let k = 0; k < 18; k++) {
+                particles.push({
+                    x: p.x,
+                    y: p.y,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: (Math.random() - 0.8) * 3,
+                    life: 40 + Math.random() * 40,
+                    size: 2 + Math.random() * 3,
+                    color: `rgba(${180 + Math.round(Math.random() * 60)},${30 + Math.round(Math.random() * 120)},20,1)`
+                });
+            }
+        }
+
+        if (p.x > anim.width + 60) planes.splice(i, 1);
     }
 
-    document.getElementById('btnBegin').addEventListener('click', () => showSection('choice'));
+    // Dessin des particules
+    for (let j = particles.length - 1; j >= 0; j--) {
+        const t = particles[j];
+        actx.fillStyle = t.color;
+        actx.globalAlpha = Math.max(0, t.life / 80);
+        actx.fillRect(t.x, t.y, t.size, t.size);
+        t.x += t.vx;
+        t.y += t.vy;
+        t.vy += 0.06; // gravité légère
+        t.life--;
+        if (t.life <= 0) particles.splice(j, 1);
+    }
 
-    document.getElementById('signupBtn').addEventListener('click', () => {
-        const user = document.getElementById('signupUser').value.trim();
-        const pass = document.getElementById('signupPass').value.trim();
-        const picFile = document.getElementById('signupPic').files[0];
-        const msg = document.getElementById('signupMessage');
-        if (!user || !pass) { msg.textContent = "Pseudo et mot de passe requis."; return; }
-        if (users[user]) { msg.textContent = "Pseudo déjà utilisé."; return; }
-        if (picFile) {
-            const reader = new FileReader();
-            reader.onload = () => { 
-                users[user] = { password: pass, profile: reader.result, premium: false }; 
-                msg.textContent = "Inscription réussie !"; 
-                showSection('login'); 
-            }
-            reader.readAsDataURL(picFile);
-        } else {
-            users[user] = { password: pass, profile: "" }; 
-            msg.textContent = "Inscription réussie !"; 
-            showSection('login'); 
-        }
+    actx.globalAlpha = 1;
+    requestAnimationFrame(drawPlanes);
+}
+drawPlanes();
+
+// Effet de ripple au clic
+document.body.addEventListener('click', e => {
+    const el = document.createElement('div');
+    el.style.position = 'fixed';
+    el.style.left = e.clientX + 'px';
+    el.style.top = e.clientY + 'px';
+    el.style.width = '14px';
+    el.style.height = '14px';
+    el.style.borderRadius = '50%';
+    el.style.pointerEvents = 'none';
+    el.style.transform = 'translate(-50%,-50%)';
+    el.style.background = 'radial-gradient(circle, rgba(255,255,255,0.12), rgba(255,255,255,0.02))';
+    el.style.zIndex = 9999;
+    el.style.opacity = '1';
+    el.style.transition = 'transform 600ms ease,opacity 600ms ease';
+    document.body.appendChild(el);
+    requestAnimationFrame(() => {
+        el.style.transform = 'translate(-50%,-50%) scale(20)';
+        el.style.opacity = '0';
     });
+    setTimeout(() => el.remove(), 700);
+});
 
-    document.getElementById('loginBtn').addEventListener('click', () => {
-        const user = document.getElementById('loginUser').value.trim();
-        const pass = document.getElementById('loginPass').value.trim();
-        const terms = document.getElementById('terms').checked;
-        const msg = document.getElementById('loginMessage');
-        if (!user || !pass) { msg.textContent = "Pseudo et mot de passe requis."; return; }
-        if (!terms) { msg.textContent = "Vous devez accepter les conditions."; return; }
-        if (users[user] && users[user].password === pass) {
-            currentUser = user;
-            document.getElementById('currentUserName').textContent = currentUser;
-            document.getElementById('profileImage').src = users[user].profile || "https://via.placeholder.com/80";
-            document.getElementById('accessMessage').style.display = 'block';
-            msg.textContent = "";
-            showSection('main');
-        } else { msg.textContent = "Pseudo ou mot de passe incorrect."; }
-    });
-
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-        currentUser = null;
-        document.getElementById('currentUserName').textContent = '';
-        document.getElementById('profileImage').src = '';
-        document.getElementById('accessMessage').style.display = 'none';
-        showSection('choice');
-    });
-
-    document.getElementById('predBtn').addEventListener('click', () => {
-        const premium = document.getElementById('premiumContent');
-        if (currentUser && users[currentUser].premium) {
-            premium.style.display = 'block';
-        } else {
-            document.getElementById('predictionMessage').textContent = "Accès autorisé au membre abonné.";
-            document.getElementById('predictionMessage').style.color = 'var(--gold)';
-        }
-    });
-
-    document.getElementById('proofFiles').addEventListener('change', e => {
-        const list = document.getElementById('selectedFilesList');
-        list.innerHTML = '';
-        Array.from(e.target.files).forEach(f => {
-            const div = document.createElement('div');
-            div.textContent = f.name;
-            list.appendChild(div);
-        });
-    });
-
-    document.getElementById('sendProofBtn').addEventListener('click', () => {
-        const selectedFiles = document.getElementById('proofFiles').files;
-        if (!currentUser || selectedFiles.length === 0) {
-            alert("Veuillez sélectionner une image et être connecté.");
-            return;
-        }
-
-        let fileNames = Array.from(selectedFiles).map(file => file.name).join(', ');
-        console.log("Preuves envoyées à Gmail:", fileNames);
-
-        alert("Preuves envoyées avec succès !\n\nFichiers : " + fileNames);
-
-        document.getElementById('payBtn').style.display = 'block';
-
-        if (currentUser) { 
-            users[currentUser].premium = true; 
-        }
-    });
+// Appeler la fonction pour afficher la date actuelle
+displayCurrentDate();
 </script>
 </body>
-</html>  
+</html>
